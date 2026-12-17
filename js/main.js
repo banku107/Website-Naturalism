@@ -5,6 +5,49 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
+  /* ---------- laurels: one for finishing each activity, kept in this browser only ---------- */
+  const ACTIVITIES = ['judge', 'dilemmas', 'quiz', 'facts'];
+  const KEY = 'gbn-laurels';
+  const laurels = (() => {
+    let got = [];
+    try { got = JSON.parse(localStorage.getItem(KEY) || '[]').filter((a) => ACTIVITIES.includes(a)); } catch (e) { got = []; }
+    const link = $('#laurels');
+    const label = $('#laurel-count');
+    const nextTarget = () => ACTIVITIES.find((a) => !got.includes(a));
+    const paint = (bump) => {
+      if (!link) return;
+      label.textContent = `${got.length} of ${ACTIVITIES.length} laurels`;
+      link.classList.toggle('is-zero', got.length === 0);
+      const next = nextTarget();
+      link.setAttribute('href', next ? `#${next}` : '#top');
+      link.setAttribute('aria-label', next
+        ? `${got.length} of ${ACTIVITIES.length} laurels earned. Go to the next activity.`
+        : `All ${ACTIVITIES.length} laurels earned.`);
+      if (bump && !reduceMotion) { link.classList.remove('bump'); void link.offsetWidth; link.classList.add('bump'); }
+    };
+    paint(false);
+    return {
+      has: (id) => got.includes(id),
+      earn(id) {
+        if (got.includes(id)) return false;
+        got.push(id);
+        try { localStorage.setItem(KEY, JSON.stringify(got)); } catch (e) { /* private mode: keep it for this visit */ }
+        paint(true);
+        return true;
+      },
+    };
+  })();
+  const earnedNote = (container, id) => {
+    const isNew = laurels.earn(id);
+    const old = $('.earned', container);
+    if (old) old.remove();
+    const p = document.createElement('p');
+    p.className = 'earned';
+    p.innerHTML = '<img src="img/px/laurel.png" width="24" height="24" alt="" class="px"><span></span>';
+    p.querySelector('span').textContent = isNew ? 'You earned a laurel.' : 'Laurel already earned.';
+    container.appendChild(p);
+  };
+
   /* ---------- reveal sections once as they enter (content is never left hidden) ---------- */
   (() => {
     const targets = $$('[data-reveal]');
@@ -15,9 +58,14 @@
       for (const e of entries) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } }
     }, { rootMargin: '0px 0px -10% 0px', threshold: 0.08 });
     targets.forEach((el) => io.observe(el));
-    window.addEventListener('load', () => setTimeout(() => {
-      targets.forEach((el) => { const r = el.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) show(el); });
-    }, 2500));
+    // catch anything a fast jump skipped past (anchor links, long flicks), so nothing above the fold stays hidden
+    let queued = false;
+    const sweep = () => {
+      queued = false;
+      targets.forEach((el) => { if (!el.classList.contains('is-in') && el.getBoundingClientRect().top < innerHeight) { show(el); io.unobserve(el); } });
+    };
+    window.addEventListener('scroll', () => { if (!queued) { queued = true; setTimeout(sweep, 120); } }, { passive: true });
+    window.addEventListener('load', () => setTimeout(sweep, 2500));
   })();
 
   /* ---------- hero: slow crossfade between four living things ---------- */
@@ -151,7 +199,12 @@
         askEl.textContent = answered.size >= TOTAL
           ? 'You\u2019ve judged them all. Notice that you never needed your own opinion of wolves or bees, only facts about how each kind lives.'
           : 'Pick another living thing above to keep going.';
+        const oldNote = $('.earned', askEl.parentElement);
+        if (oldNote) oldNote.remove();
+        if (answered.size >= TOTAL) earnedNote(askEl.parentElement, 'judge');
       } else {
+        const staleNote = $('.earned', askEl.parentElement);
+        if (staleNote) staleNote.remove();
         traitEl.textContent = k.traits[idx].text;
         askEl.textContent = `Is that good or bad, for ${k.noun}?`;
       }
@@ -313,6 +366,343 @@
       update();
     }));
     update();
+  })();
+
+
+  /* ---------- what would a good human do? ---------- */
+  (() => {
+    const DILEMMAS = [
+      {
+        q: 'Someone in your group chat posts a mean meme about a classmate. Everyone is reacting with laughing faces.',
+        choices: [
+          { t: 'Send a laughing face too. You don\u2019t want to be the odd one out.', k: 'little',
+            why: 'Going along to fit in is exactly the kind of fear courage is meant to handle. It\u2019s also not much of a friend to the classmate.' },
+          { t: 'Message the group \u201cnot cool\u201d, then check the classmate is okay.', k: 'mean',
+            why: 'You felt the pressure and acted well anyway. That\u2019s courage and friendliness working together.' },
+          { t: 'Screenshot everything and post it publicly to get them all in trouble.', k: 'much',
+            why: 'Wanting to fix it is good, but blasting everyone in public is about anger, not fairness. And the classmate gets dragged into it again.' },
+        ],
+      },
+      {
+        q: 'Your best friend sends you a song they made and asks what you honestly think. It\u2019s\u2026 not great.',
+        choices: [
+          { t: '\u201cIt\u2019s amazing, honestly the best thing I\u2019ve heard all year!\u201d', k: 'much',
+            why: 'Aristotle warned about people who praise everything just to keep others happy. It feels kind, but it doesn\u2019t help your friend get better.' },
+          { t: '\u201cHonestly? It\u2019s bad.\u201d Then you change the subject.', k: 'little',
+            why: 'True, but careless. Being a friend means being honest in a way that is actually for them.' },
+          { t: 'Tell them what works, and one thing that would make it better.', k: 'mean',
+            why: 'Honest and kind at once. That\u2019s what Aristotle\u2019s friendliness looks like: you still disagree when it matters.' },
+        ],
+      },
+      {
+        q: 'There\u2019s a big test tomorrow. Your friends invite you to an all-night gaming session.',
+        choices: [
+          { t: 'Game all night. You\u2019ll wing the test.', k: 'much',
+            why: 'The fun is real, but it\u2019s running you. That\u2019s the self-indulgent end.' },
+          { t: 'Refuse everything, study until 3 a.m. and skip dinner.', k: 'little',
+            why: 'Refusing every pleasure and wrecking your sleep isn\u2019t self-control. Aristotle thought people who enjoy nothing are rare, but still missing something.' },
+          { t: 'Study first, play for an hour, then get some sleep.', k: 'mean',
+            why: 'You enjoy it and you stay in charge. That\u2019s self-control: not zero fun, the right amount.' },
+        ],
+      },
+      {
+        q: 'Someone pushes in front of you in the lunch line.',
+        choices: [
+          { t: 'Say nothing, then stay annoyed about it all afternoon.', k: 'little',
+            why: 'Some things deserve a reaction. Aristotle said people who never get angry at what they should are thought to be fools.' },
+          { t: 'Shove them out of the line.', k: 'much',
+            why: 'Right to be annoyed, wrong amount and wrong way. That\u2019s a hot temper.' },
+          { t: 'Say calmly, \u201cHey, the line starts back there.\u201d', k: 'mean',
+            why: 'Angry at the right thing, as much as it deserves, and then it\u2019s over. That\u2019s good temper.' },
+        ],
+      },
+      {
+        q: 'A new student is sitting alone at lunch on their first day.',
+        choices: [
+          { t: 'Ignore it. It\u2019s not your job.', k: 'little',
+            why: 'Nobody is forcing you, but a small risk for a big kindness is usually worth it. Humans are social animals: we need each other.' },
+          { t: 'Go over and ask if they want to sit with you and your friends.', k: 'mean',
+            why: 'Kind, simple, and about them, not you. That\u2019s friendliness with a bit of courage.' },
+          { t: 'Announce to the whole cafeteria that nobody should be left out, then lead them to your table.', k: 'much',
+            why: 'Good intention, but it puts them on the spot and makes the moment about you. The right way matters as much as the right action.' },
+        ],
+      },
+    ];
+    const TAGS = { little: 'Too little', mean: 'Just right', much: 'Too much' };
+
+    const card = $('[data-dilemma]');
+    if (!card) return;
+    const stepEl = $('#dil-step');
+    const qEl = $('#dil-q');
+    const box = $('#dil-choices');
+    const result = $('#dil-result');
+    const verdictEl = $('#dil-verdict');
+    const whyEl = $('#dil-why');
+    const nextBtn = $('#dil-next');
+    const scoreEl = $('#dil-score');
+    let i = 0;
+    let found = 0;
+
+    const show = () => {
+      const d = DILEMMAS[i];
+      stepEl.textContent = `Situation ${i + 1} of ${DILEMMAS.length}`;
+      qEl.textContent = d.q;
+      result.hidden = true;
+      const old = $('.earned', card); if (old) old.remove();
+      box.replaceChildren(...d.choices.map((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'choice';
+        b.innerHTML = '<span class="choice-text"></span><span class="choice-tag" hidden></span>';
+        b.querySelector('.choice-text').textContent = c.t;
+        b.querySelector('.choice-tag').textContent = TAGS[c.k];
+        b.addEventListener('click', () => pick(c, b));
+        return b;
+      }));
+    };
+
+    const pick = (c, btn) => {
+      const d = DILEMMAS[i];
+      $$('.choice', box).forEach((b, n) => {
+        const kind = d.choices[n].k;
+        b.disabled = true;
+        b.classList.add(kind === 'mean' ? 'is-mean' : 'is-off');
+        $('.choice-tag', b).hidden = false;
+      });
+      btn.classList.add('is-picked');
+      btn.setAttribute('aria-label', `${btn.textContent}. Your pick.`);
+      if (c.k === 'mean') found += 1;
+      scoreEl.textContent = `Middle way found: ${found} of ${DILEMMAS.length}`;
+      verdictEl.textContent = c.k === 'mean' ? 'Just right.' : `${TAGS[c.k]}.`;
+      whyEl.textContent = c.why;
+      const last = i === DILEMMAS.length - 1;
+      nextBtn.textContent = last ? 'See how you did' : 'Next situation';
+      result.hidden = false;
+      nextBtn.focus({ preventScroll: true });
+    };
+
+    const finish = () => {
+      stepEl.textContent = 'All five done';
+      qEl.textContent = `You found the middle way in ${found} of ${DILEMMAS.length}.`;
+      box.replaceChildren();
+      verdictEl.textContent = 'Notice something?';
+      whyEl.textContent = 'The right answer was never just "the opposite of the bad choice". It depended on the situation each time. Working that out is what Aristotle called practical wisdom.';
+      nextBtn.textContent = 'Start again';
+      result.hidden = false;
+      earnedNote(card, 'dilemmas');
+    };
+
+    nextBtn.addEventListener('click', () => {
+      const go = () => {
+        if (i === -1) { i = 0; found = 0; scoreEl.textContent = `Middle way found: 0 of ${DILEMMAS.length}`; show(); }
+        else if (i < DILEMMAS.length - 1) { i += 1; show(); }
+        else { i = -1; finish(); }
+        const first = $('.choice', box);
+        (first || nextBtn).focus({ preventScroll: true });
+      };
+      if (reduceMotion) { go(); return; }
+      card.classList.add('is-leaving');
+      setTimeout(() => { go(); card.classList.remove('is-leaving'); }, 250);
+    });
+    show();
+  })();
+
+  /* ---------- which virtue is your strength? ---------- */
+  (() => {
+    const VIRTUES = {
+      courage: { name: 'Courage', greek: 'andreia', img: 'img/helmet.jpg', w: 1312, h: 1600, alt: 'A bronze Corinthian helmet', field: 'var(--accent)',
+        text: 'You face hard things instead of running from them. Remember the middle way: courage still listens to fear, it just doesn\u2019t obey it.' },
+      wisdom: { name: 'Practical wisdom', greek: 'phron\u0113sis', img: 'img/owl-coin.jpg', w: 1000, h: 1280, alt: 'An Athenian silver coin stamped with an owl', field: 'var(--ink)',
+        text: 'You\u2019re good at working out what to actually do. Aristotle thought this one holds all the others together: without it, courage turns reckless and kindness turns clumsy.' },
+      control: { name: 'Self-control', greek: 's\u014dphrosyn\u0113', img: 'img/kylix.jpg', w: 1600, h: 1600, alt: 'A painted Greek drinking cup', field: 'var(--surface)',
+        text: 'You can enjoy things without letting them run you. In a world built to grab your attention, that\u2019s rare.' },
+      generosity: { name: 'Generosity', greek: 'eleutheriot\u0113s', img: 'img/amphora.jpg', w: 1200, h: 1600, alt: 'A Greek amphora, a jar for storing oil or wine', field: 'var(--t5)',
+        text: 'You give: time, help, stuff. Aristotle\u2019s version is giving the right amount to the right people, so keep enough for yourself too.' },
+      friendship: { name: 'Friendship', greek: 'philia', img: 'img/stele.jpg', w: 1067, h: 1600, alt: 'A stone carving of two men shaking hands', field: 'var(--accent)',
+        text: 'People matter to you. Aristotle wrote that nobody would choose to live without friends, even if they had every other good thing.' },
+    };
+    const QUESTIONS = [
+      { q: 'Your group project is falling apart. What do you do?', o: [
+        ['courage', 'Offer to present the part nobody wants to.'],
+        ['wisdom', 'Make a plan and split up the jobs.'],
+        ['control', 'Put your phone away and do your own part properly.'],
+        ['generosity', 'Help whoever is furthest behind.'],
+        ['friendship', 'Keep everyone\u2019s spirits up so nobody quits.'] ] },
+      { q: 'It\u2019s a free Saturday. What sounds best?', o: [
+        ['friendship', 'Hanging out with my favourite people.'],
+        ['courage', 'Trying something I\u2019ve never done before.'],
+        ['generosity', 'Helping out at home or volunteering.'],
+        ['control', 'Getting my stuff done first, then properly relaxing.'],
+        ['wisdom', 'Planning the day so I fit in everything I want.'] ] },
+      { q: 'A friend is going through something hard. You\u2026', o: [
+        ['wisdom', 'Help them think through what to do next.'],
+        ['friendship', 'Listen for as long as they want to talk.'],
+        ['courage', 'Stand up for them if anyone gives them a hard time.'],
+        ['control', 'Stay calm for them, even if you\u2019re upset too.'],
+        ['generosity', 'Give them your time, your snacks, whatever helps.'] ] },
+      { q: 'Which compliment would mean the most?', o: [
+        ['generosity', '\u201cYou\u2019re so generous.\u201d'],
+        ['wisdom', '\u201cYou always know what to do.\u201d'],
+        ['friendship', '\u201cYou\u2019re a really good friend.\u201d'],
+        ['courage', '\u201cYou\u2019re really brave.\u201d'],
+        ['control', '\u201cYou\u2019ve got serious willpower.\u201d'] ] },
+      { q: 'Pick a job in ancient Athens.', o: [
+        ['control', 'Runner in training for the Olympic Games.'],
+        ['generosity', 'Host of the city\u2019s biggest festival feast.'],
+        ['courage', 'Rower on a warship.'],
+        ['friendship', 'Singer in a theatre chorus.'],
+        ['wisdom', 'Adviser to the city\u2019s leaders.'] ] },
+    ];
+
+    const body = $('#quiz-body');
+    if (!body) return;
+    const stepEl = $('#quiz-step');
+    const qEl = $('#quiz-q');
+    const box = $('#quiz-options');
+    const frame = $('#quiz-frame');
+    const img = $('#quiz-img');
+    const leadEl = $('#quiz-lead');
+    const result = $('#quiz-result');
+    const nameEl = $('#quiz-result-name');
+    const textEl = $('#quiz-result-text');
+    const practiseEl = $('#quiz-practise');
+    const shareBtn = $('#quiz-share');
+    const sharedEl = $('#quiz-shared');
+    const againBtn = $('#quiz-again');
+    const ORDER = Object.keys(VIRTUES);
+    let n = 0;
+    let tally = {};
+    let top = null;
+
+    const setFrame = (key) => {
+      const v = VIRTUES[key];
+      if (img.getAttribute('src') === v.img) { frame.style.setProperty('--field', v.field); return; }
+      const swap = () => { img.src = v.img; img.width = v.w; img.height = v.h; img.alt = v.alt; frame.style.setProperty('--field', v.field); };
+      if (reduceMotion) { swap(); return; }
+      img.classList.add('is-swapping');
+      setTimeout(() => { swap(); const showIt = () => img.classList.remove('is-swapping'); if (img.complete) showIt(); else img.addEventListener('load', showIt, { once: true }); }, 300);
+    };
+    const leader = () => ORDER.reduce((best, k) => ((tally[k] || 0) > (tally[best] || 0) ? k : best), ORDER[0]);
+    const lowest = (exclude) => ORDER.filter((k) => k !== exclude).reduce((low, k) => ((tally[k] || 0) < (tally[low] || 0) ? k : low), ORDER.find((k) => k !== exclude));
+
+    const show = () => {
+      const item = QUESTIONS[n];
+      stepEl.textContent = `Question ${n + 1} of ${QUESTIONS.length}`;
+      qEl.textContent = item.q;
+      box.replaceChildren(...item.o.map(([key, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'choice'; b.textContent = label;
+        b.addEventListener('click', () => answer(key));
+        return b;
+      }));
+    };
+    const answer = (key) => {
+      tally[key] = (tally[key] || 0) + 1;
+      const lead = leader();
+      setFrame(lead);
+      leadEl.textContent = `Leading so far: ${VIRTUES[lead].name}`;
+      n += 1;
+      if (n < QUESTIONS.length) { show(); const f = $('.choice', box); if (f) f.focus({ preventScroll: true }); return; }
+      top = lead;
+      const v = VIRTUES[top];
+      const grow = VIRTUES[lowest(top)];
+      body.hidden = true;
+      nameEl.textContent = `Your strength: ${v.name} (${v.greek})`;
+      textEl.textContent = v.text;
+      practiseEl.textContent = `One to practise: ${grow.name.toLowerCase()}. Aristotle\u2019s advice is to get it by doing it, a little at a time.`;
+      leadEl.textContent = `${v.name}: ${v.alt.charAt(0).toLowerCase()}${v.alt.slice(1)}.`;
+      sharedEl.hidden = true;
+      result.hidden = false;
+      const old = $('.earned', result); if (old) old.remove();
+      earnedNote(result, 'quiz');
+      nameEl.setAttribute('tabindex', '-1'); nameEl.focus({ preventScroll: true });
+    };
+    shareBtn.addEventListener('click', async () => {
+      const v = VIRTUES[top];
+      const url = `${location.href.split('#')[0]}#quiz`;
+      const text = `My strongest virtue is ${v.name} (${v.greek}). Find yours:`;
+      try {
+        if (navigator.share) { await navigator.share({ title: 'Good by Nature', text, url }); return; }
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        sharedEl.textContent = 'Copied to your clipboard. Paste it anywhere.';
+      } catch (e) {
+        sharedEl.textContent = `${text} ${url}`;
+      }
+      sharedEl.hidden = false;
+    });
+    againBtn.addEventListener('click', () => {
+      n = 0; tally = {}; top = null;
+      result.hidden = true; body.hidden = false;
+      leadEl.textContent = 'Your answers will fill this frame.';
+      show();
+      const f = $('.choice', box); if (f) f.focus({ preventScroll: true });
+    });
+    show();
+  })();
+
+  /* ---------- Aristotle: true or false? ---------- */
+  (() => {
+    const FACTS = [
+      { s: 'Aristotle was Alexander the Great\u2019s teacher.', a: true,
+        why: 'King Philip II of Macedon hired him around 343 BC to teach his son, then about 13.' },
+      { s: 'Aristotle thought we do our thinking with our brains.', a: false,
+        why: 'He thought the heart was the centre of thought and feeling. The brain\u2019s job, he believed, was to cool the blood.' },
+      { s: 'Aristotle studied at Plato\u2019s Academy for about 20 years.', a: true,
+        why: 'He joined at around 17 and stayed until Plato died, about two decades later.' },
+      { s: 'Aristotle believed heavier things fall faster than lighter ones.', a: true,
+        why: 'He did, and the idea lasted for centuries until Galileo and others tested it.' },
+      { s: 'Aristotle claimed men have more teeth than women.', a: true,
+        why: 'He wrote it in his History of Animals. It\u2019s wrong: adults have the same number. Even great thinkers need to check.' },
+      { s: 'Aristotle\u2019s followers were named after a walkway.', a: true,
+        why: 'They were called Peripatetics, after the peripatos, a covered walk at his school. The story goes that he taught while walking.' },
+      { s: 'Most of Aristotle\u2019s writing has survived.', a: false,
+        why: 'Most is lost, including the polished works he published. What we have are mainly his teaching notes.' },
+      { s: 'Aristotle thought happiness was a feeling you have in the moment.', a: false,
+        why: 'For him eudaimonia is a whole life lived well. As he put it, one swallow does not make a summer.' },
+    ];
+    const COLOURS = [
+      ['var(--accent)', 'var(--paper)'], ['var(--surface)', 'var(--ink)'], ['var(--t1)', 'var(--paper)'], ['var(--t5)', 'var(--ink)'],
+      ['var(--ink)', 'var(--paper)'], ['var(--t4)', 'var(--ink)'], ['var(--surface-2)', 'var(--ink)'], ['var(--accent)', 'var(--paper)'],
+    ];
+    const grid = $('#facts-grid');
+    if (!grid) return;
+    const scoreEl = $('#facts-score');
+    let done = 0;
+    let right = 0;
+    const section = grid.closest('section');
+
+    const paintScore = () => {
+      scoreEl.textContent = done < FACTS.length ? `${done} of ${FACTS.length} answered \u00b7 ${right} right` : `You got ${right} of ${FACTS.length} right`;
+    };
+    FACTS.forEach((f, idx) => {
+      const li = document.createElement('li');
+      li.className = 'fact';
+      li.style.setProperty('--f', COLOURS[idx][0]);
+      li.style.setProperty('--fi', COLOURS[idx][1]);
+      li.innerHTML = '<p class="fact-text"></p><div class="fact-btns" role="group"><button class="tf" type="button">True</button><button class="tf" type="button">False</button></div>';
+      const textEl = $('.fact-text', li);
+      textEl.textContent = f.s;
+      const group = $('.fact-btns', li);
+      group.setAttribute('aria-label', `True or false: ${f.s}`);
+      $$('.tf', li).forEach((b, bi) => b.addEventListener('click', () => {
+        const said = bi === 0;
+        const ok = said === f.a;
+        done += 1; if (ok) right += 1;
+        textEl.innerHTML = '<b></b><span></span>';
+        $('b', textEl).textContent = f.a ? 'True.' : 'False.';
+        $('span', textEl).textContent = f.why;
+        const note = document.createElement('p');
+        note.className = 'fact-note';
+        note.textContent = ok ? `You said ${said ? 'true' : 'false'}. Nice.` : `You said ${said ? 'true' : 'false'}. Not quite.`;
+        group.replaceWith(note);
+        li.classList.add('is-flipped');
+        li.setAttribute('tabindex', '-1'); li.focus({ preventScroll: true });
+        paintScore();
+        if (done === FACTS.length) earnedNote(section.querySelector('.facts-head'), 'facts');
+      }));
+      grid.appendChild(li);
+    });
+    paintScore();
   })();
 
   /* ---------- the bee clip: respect reduced motion ---------- */

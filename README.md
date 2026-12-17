@@ -22,9 +22,15 @@ It is a static site, so any static host works: Vercel, Netlify, GitHub Pages or 
 
 - `index.html`: all the content.
 - `css/style.css`: tokens at the top (colours, type sizes, spacing), then one block per section.
-- `js/main.js`: hero crossfade, the five-step accordion, the "Judge a living thing" game (its data is the `KINDS` object), the virtue dial (its data is the `V` object), and scroll reveals.
+- `js/main.js`: hero crossfade, the five-step accordion, and the activities, each with its data at the top of its block:
+  - "Judge a living thing" (`KINDS`)
+  - the virtue dial (`V`)
+  - "What would a good human do?" dilemmas (`DILEMMAS`)
+  - "Which virtue is your strength?" quiz (`VIRTUES`, `QUESTIONS`)
+  - "Aristotle: true or false?" (`FACTS`)
+  - laurels: one per finished activity, saved in the visitor's browser only (`localStorage` key `gbn-laurels`)
 - `img/`: web-sized photos, `acorn-mask.svg` (the acorn shape used for every picture), and `px/` pixel art.
-- `art/`: Aseprite sources for the pixel art (meander border, acorn, oak, wolf, bee, human, owl).
+- `art/`: Aseprite sources for the pixel art (meander border, acorn, oak, wolf, bee, human, owl, laurel).
 
 ## Sources for the philosophy
 

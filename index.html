@@ -32,8 +32,12 @@
           </a>
           <nav class="hero-links" aria-label="Sections">
             <a class="link" href="#idea">The big idea</a>
-            <a class="link" href="#virtues">Virtues</a>
-            <a class="link" href="#faq">Questions</a>
+            <a class="link" href="#dilemmas">Dilemmas</a>
+            <a class="link" href="#quiz">Quiz</a>
+            <a class="laurels" href="#judge" id="laurels" aria-live="polite">
+              <img src="img/px/laurel.png" width="24" height="24" alt="" class="px">
+              <span id="laurel-count">0 of 4 laurels</span>
+            </a>
           </nav>
         </div>
         <div class="hero-card-body">
@@ -213,7 +217,7 @@
         </li>
         <li class="tile tile-wide" data-reveal style="--i:1">
           <div class="tile-face" style="--field:var(--ink)">
-            <img src="img/owl-coin.jpg" width="1120" height="1200" alt="An Athenian silver coin stamped with an owl" loading="lazy">
+            <img src="img/owl-coin.jpg" width="1000" height="1280" alt="An Athenian silver coin stamped with an owl" loading="lazy">
           </div>
           <h3 class="tile-name">Practical wisdom</h3>
           <p class="tile-fact">Knowing what to do in a real situation, not just in theory. Aristotle called it <i lang="grc-Latn">phronesis</i>. Athens put Athena's owl, the bird of wisdom, on its coins.</p>
@@ -297,6 +301,56 @@
       </ul>
     </section>
 
+    <!-- ============ DILEMMAS (reply-card geometry) ============ -->
+    <section class="dilemmas" id="dilemmas" aria-labelledby="dil-title">
+      <div class="dil-side">
+        <h2 class="head" id="dil-title" data-reveal>What would a good human do?</h2>
+        <p data-reveal>Five real situations. One choice in each is too little, one is too much, and one is just right. Aristotle said a good person feels and acts "at the right times, about the right things, toward the right people, for the right reason, and in the right way."</p>
+        <p class="dil-score" id="dil-score" data-reveal>Middle way found: 0 of 5</p>
+      </div>
+      <div class="dil-card" data-dilemma>
+        <p class="dil-step" id="dil-step">Situation 1 of 5</p>
+        <p class="dil-q" id="dil-q">Someone in your group chat posts a mean meme about a classmate. Everyone is reacting with laughing faces.</p>
+        <div class="dil-choices" id="dil-choices" role="group" aria-labelledby="dil-q"></div>
+        <div class="dil-result" id="dil-result" aria-live="polite" hidden>
+          <p class="dil-verdict" id="dil-verdict"></p>
+          <p id="dil-why"></p>
+          <button class="text-btn" id="dil-next" type="button">Next situation</button>
+        </div>
+        <noscript><p>This activity needs JavaScript.</p></noscript>
+      </div>
+    </section>
+
+    <!-- ============ QUIZ (one frame, contents change) ============ -->
+    <section class="quiz" id="quiz" aria-labelledby="quiz-title">
+      <figure class="quiz-frame-wrap">
+        <div class="quiz-frame" id="quiz-frame" style="--field:var(--surface)">
+          <img id="quiz-img" src="img/owl-coin.jpg" width="1000" height="1280" alt="An Athenian silver coin stamped with an owl" loading="lazy">
+        </div>
+        <figcaption class="quiz-lead" id="quiz-lead" aria-live="polite">Your answers will fill this frame.</figcaption>
+      </figure>
+      <div class="quiz-panel">
+        <h2 class="head" id="quiz-title" data-reveal>Which virtue is your strength?</h2>
+        <p class="quiz-intro" data-reveal>Five quick questions. There are no wrong answers, just different strengths.</p>
+        <div class="quiz-body" id="quiz-body">
+          <p class="quiz-step" id="quiz-step">Question 1 of 5</p>
+          <p class="quiz-q" id="quiz-q">Your group project is falling apart. What do you do?</p>
+          <div class="quiz-options" id="quiz-options" role="group" aria-labelledby="quiz-q"></div>
+        </div>
+        <div class="quiz-result" id="quiz-result" aria-live="polite" hidden>
+          <h3 class="quiz-result-name" id="quiz-result-name"></h3>
+          <p id="quiz-result-text"></p>
+          <p class="quiz-practise" id="quiz-practise"></p>
+          <div class="quiz-actions">
+            <button class="button" type="button" id="quiz-share">Share your result</button>
+            <button class="text-btn" type="button" id="quiz-again">Take it again</button>
+          </div>
+          <p class="quiz-shared" id="quiz-shared" hidden></p>
+        </div>
+        <noscript><p>This quiz needs JavaScript.</p></noscript>
+      </div>
+    </section>
+
     <!-- ============ THEN AND NOW ============ -->
     <section class="then" id="then-now" aria-labelledby="then-title">
       <div class="then-panel">
@@ -319,6 +373,16 @@
           <figcaption>Aristotle. A Roman marble copy of a Greek bronze by Lysippos.</figcaption>
         </figure>
       </div>
+    </section>
+
+    <!-- ============ TRUE OR FALSE (wall of word tiles) ============ -->
+    <section class="facts" id="facts" aria-labelledby="facts-title">
+      <div class="facts-head">
+        <h2 class="head" id="facts-title" data-reveal>Aristotle: true or false?</h2>
+        <p class="facts-score" id="facts-score" aria-live="polite">0 of 8 answered</p>
+      </div>
+      <ul class="facts-grid" id="facts-grid" role="list"></ul>
+      <noscript><p>This activity needs JavaScript.</p></noscript>
     </section>
 
     <!-- ============ FAQ ============ -->
@@ -370,7 +434,10 @@
           <li><a class="link" href="#judge">Judge a living thing</a></li>
           <li><a class="link" href="#virtues">What humans need</a></li>
           <li><a class="link" href="#mean">The middle way</a></li>
+          <li><a class="link" href="#dilemmas">What would a good human do?</a></li>
+          <li><a class="link" href="#quiz">Which virtue is yours?</a></li>
           <li><a class="link" href="#then-now">Then and now</a></li>
+          <li><a class="link" href="#facts">Aristotle: true or false?</a></li>
           <li><a class="link" href="#faq">Fair questions</a></li>
         </ul>
       </nav>
@@ -384,7 +451,7 @@
       </div>
       <div class="footer-about">
         <h2 class="footer-h">About this site</h2>
-        <p>Made for a philosophy demonstration. Built with plain HTML, CSS and JavaScript. Pixel art drawn in Aseprite. The creature picker is adapted from a Uiverse.io control by Yaya12085 (MIT licence).</p>
+        <p>Made for a philosophy demonstration. Built with plain HTML, CSS and JavaScript. Pixel art drawn in Aseprite. Your laurels are saved only in this browser. The creature picker is adapted from a Uiverse.io control by Yaya12085 (MIT licence).</p>
       </div>
     </div>
     <p class="credits">Pictures: <a href="https://commons.wikimedia.org/wiki/File:Aristotle_Altemps_Inv8575.jpg">“Aristotle Altemps Inv8575”</a>, after Lysippos, <a href="https://creativecommons.org/publicdomain/mark/1.0/">public domain</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=130489210">“Gray Wolf (Canis lupus)”</a> by Derek Bakken, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=105159506">“Western honey bee on a honeycomb”</a> by Matthew T Rader, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=1318666">“Old oak tree in Florham Park NJ”</a> by Leifern, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=109706593">“Quercus robur acorn - Keila”</a> by Ivar Leidus, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=72748064">“Corinthian Helmet - Benaki Museum, Athens”</a> by Joyofmuseums, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=4019222">“Kylix Theseus Aison MNA Inv11365”</a>, painted by Aison, <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=11407401">“Tetradrachm Athens reverse CdM Paris”</a>, <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=70362496">“Grave stele depicting a handshake between two men”</a> by George E. Koronaios, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=146676110">“Attic black-figure amphora by Leagros Group”</a>, J. Paul Getty Museum, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=80800205">“The School of Athens by Raphael (Vatican)”</a> by Maksim Sokolov, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. All via Wikimedia Commons; photographs are cropped and masked to an acorn shape.</p>
